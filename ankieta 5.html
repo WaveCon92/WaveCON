@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ankieta – waveCON</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green-main: #43a047;
+  --green-light: #e8f5e9;
+  --green-accent: #a5d6a7;
+  --text-dark: #1b5e20;
+}
+body {
+  font-family: 'Nunito', sans-serif;
+  background: linear-gradient(135deg, #f1f8f4, #e8f5e9);
+  color: var(--text-dark);
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+}
+.container {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+  width: 90%;
+  max-width: 900px;
+  margin: 40px auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.header {
+  background: var(--green-accent);
+  padding: 25px;
+  text-align: center;
+}
+.header h1 {
+  margin: 0;
+  font-size: 26px;
+  color: var(--text-dark);
+}
+.main {
+  padding: 40px 60px;
+  flex: 1;
+}
+.progress {
+  height: 8px;
+  background: #c8e6c9;
+  border-radius: 4px;
+  margin-bottom: 25px;
+}
+.progress-bar {
+  height: 8px;
+  background: var(--green-main);
+  border-radius: 4px;
+  width: 0%;
+  transition: width 0.3s ease;
+}
+.question {
+  font-size: 22px;
+  margin-bottom: 25px;
+  text-align: center;
+  line-height: 1.4;
+}
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  justify-items: center;
+}
+.option {
+  background: var(--green-light);
+  border: 2px solid var(--green-accent);
+  border-radius: 15px;
+  padding: 15px 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+  font-size: 16px;
+}
+.option.selected {
+  background: var(--green-main);
+  color: #fff;
+  border-color: var(--green-main);
+}
+.dialog {
+  margin-top: 20px;
+  background: #f9fbe7;
+  border-radius: 12px;
+  padding: 15px;
+  display: none;
+  box-sizing: border-box;
+}
+.dialog textarea {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  padding: 10px;
+  resize: none;
+  font-family: inherit;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+.buttons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 35px;
+  flex-wrap: wrap;
+}
+button {
+  background: var(--green-main);
+  color: #fff;
+  border: none;
+  border-radius: 30px;
+  padding: 12px 30px;
+  font-size: 17px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+button:hover {
+  background: #388e3c;
+}
+button.secondary {
+  background: #c8e6c9;
+  color: var(--text-dark);
+}
+.hidden { display: none; }
+.scale-item {
+  margin: 15px 0;
+}
+.scale-item label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.scale-item input[type=range] {
+  width: 100%;
+}
+input[type="text"], input[type="email"] {
+  width: 60%;
+  min-width: 250px;
+  max-width: 400px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  margin: 10px auto;
+  font-size: 15px;
+  display: block;
+  box-sizing: border-box;
+}
+#confetti {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+@media (max-width: 768px) {
+  .main { padding: 30px 25px; }
+  .question { font-size: 18px; }
+  .option { font-size: 15px; padding: 12px; }
+  input[type="text"], input[type="email"] { width: 90%; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>waveCON</h1>
+  </div>
+
+  <!-- Strona powitalna -->
+  <div class="main" id="welcome">
+    <h2 style="text-align:center;">Pomóż nam wybrać najlepszą wersję aplikacji do łączenia ludzi!</h2>
+    <p style="text-align:center;">Tworzymy aplikację, która łączy ludzi o podobnych celach, pasjach i marzeniach, by mogli razem realizować wspólne projekty – niezależnie od miejsca, wieku czy doświadczenia.</p>
+    <p style="text-align:center;">Twoje zdanie naprawdę się liczy. Dziękujemy! 🙌</p>
+    <div class="buttons">
+      <button onclick="startSurvey()">Rozpocznij ankietę</button>
+    </div>
+  </div>
+
+  <!-- Główna ankieta -->
+  <div class="main hidden" id="main">
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="question" id="questionText"></div>
+    <div class="options" id="options"></div>
+    <div class="dialog" id="dialogBox">
+      <textarea id="dialogInput" rows="3" placeholder="Opisz krótko swoją odpowiedź..."></textarea>
+      <button class="secondary" id="addOptionBtn">Dodaj</button>
+    </div>
+    <div class="buttons">
+      <button class="secondary" id="prevBtn" onclick="prevQuestion()">Wstecz</button>
+      <button id="nextBtn" onclick="nextQuestion()">Dalej</button>
+    </div>
+  </div>
+
+  <!-- Podziękowanie -->
+  <div class="main hidden" id="thankyou">
+    <h2 style="text-align:center;">🎉 Dziękujemy za wypełnienie ankiety!</h2>
+    <p style="text-align:center;">Twoje odpowiedzi pomogą nam stworzyć platformę, która najlepiej odpowie na potrzeby pasjonatów.</p>
+    <div class="buttons">
+      <button onclick="restart()">Wypełnij ponownie</button>
+    </div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+const questions = [
+  { q: "Jakie są Twoje główne zainteresowania lub pasje?", type: "multi", options: ["Technologia i IT","Sztuka i design","Muzyka","Sport i aktywność","Nauka i edukacja","Gry i rozrywka","Ekologia i środowisko","Kulinaria","Inne"], dialogFor: "Inne" },
+  { q: "Jak często angażujesz się w projekty związane z Twoimi zainteresowaniami?", type: "single", options: ["Codziennie","Kilka razy w tygodniu","Kilka razy w miesiącu","Okazjonalnie","Rzadko"] },
+  { q: "Jakie wyzwania napotykasz przy realizacji swoich projektów?", type: "multi", options: ["Brak czasu","Brak odpowiednich umiejętności","Trudność w znalezieniu współpracowników","Brak motywacji","Brak finansowania","Trudność w organizacji pracy","Inne"], dialogFor: "Inne" },
+  { q: "Jakie funkcje byłyby dla Ciebie najważniejsze w platformie łączącej pasjonatów?", type: "scale", options: ["Wyszukiwanie osób o podobnych zainteresowaniach","Narzędzia do zarządzania projektami","Możliwość prezentacji swoich umiejętności","System mentoringu i nauki"] },
+  { q: "Czy wsparł(a)byś ten projekt w crowdfundingu lub społecznie?", type: "single", options: ["TAK","TAK, jeśli…","NIE, ponieważ…"], dialogFor: ["TAK, jeśli…","NIE, ponieważ…"] },
+  { q: "Zostaw nam swój kontakt, jeśli chcesz być informowany o rozwoju projektu (opcjonalne)", type: "text", options: ["Imię","Email"], consent: true }
+];
+
+let current = 0;
+const qText = document.getElementById("questionText");
+const optionsDiv = document.getElementById("options");
+const dialogBox = document.getElementById("dialogBox");
+const dialogInput = document.getElementById("dialogInput");
+const addOptionBtn = document.getElementById("addOptionBtn");
+const progressBar = document.getElementById("progressBar");
+
+function startSurvey() {
+  document.getElementById("welcome").classList.add("hidden");
+  document.getElementById("main").classList.remove("hidden");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  qText.textContent = `${q.q} (${current+1} z ${questions.length})`;
+  optionsDiv.innerHTML = "";
+  dialogBox.style.display = "none";
+  dialogInput.value = "";
+  if (q.type === "single" || q.type === "multi") {
+    q.options.forEach(opt => {
+      const div = document.createElement("div");
+      div.className = "option";
+      div.textContent = opt;
+      div.onclick = () => selectOption(div, opt, q);
+      optionsDiv.appendChild(div);
+    });
+  }
+  if (q.type === "scale") {
+    q.options.forEach(opt => {
+      const div = document.createElement("div");
+      div.className = "scale-item";
+      div.innerHTML = `
+        <label>${opt}</label>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:14px;color:#555;">1</span>
+          <input type="range" min="1" max="5" value="3" step="1" style="flex:1;">
+          <span style="font-size:14px;color:#555;">5</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#777;margin-top:4px;">
+          <span>Mało ważne</span><span>Bardzo ważne</span>
+        </div>
+      `;
+      optionsDiv.appendChild(div);
+    });
+  }
+  if (q.type === "text") {
+    q.options.forEach(opt => {
+      const input = document.createElement(opt === "Email" ? "input" : "input");
+      input.type = opt === "Email" ? "email" : "text";
+      input.placeholder = opt;
+      optionsDiv.appendChild(input);
+    });
+    if (q.consent) {
+      const consent = document.createElement("label");
+      consent.innerHTML = `<input type="checkbox"> Wyrażam zgodę na otrzymywanie informacji o rozwoju projektu i przetwarzanie moich danych osobowych w tym celu.`;
+      optionsDiv.appendChild(consent);
+    }
+  }
+  progressBar.style.width = ((current+1)/questions.length*100)+"%";
+}
+
+function selectOption(el, opt, q) {
+  if (q.type === "single") {
+    document.querySelectorAll(".option").forEach(o => o.classList.remove("selected"));
+    el.classList.add("selected");
+  } else {
+    el.classList.toggle("selected");
+  }
+  if (q.dialogFor === opt || (Array.isArray(q.dialogFor) && q.dialogFor.includes(opt))) {
+    dialogBox.style.display = "block";
+    addOptionBtn.onclick = () => {
+      if (dialogInput.value.trim() !== "") {
+        const newOpt = document.createElement("div");
+        newOpt.className = "option selected";
+        newOpt.textContent = dialogInput.value.trim();
+        optionsDiv.insertBefore(newOpt, optionsDiv.lastChild);
+        dialogInput.value = "";
+      }
+    };
+  } else {
+    dialogBox.style.display = "none";
+  }
+}
+
+function nextQuestion() {
+  if (current < questions.length - 1) {
+    current++;
+    renderQuestion();
+  } else {
+    document.getElementById("main").classList.add("hidden");
+    document.getElementById("thankyou").classList.remove("hidden");
+    launchConfetti();
+  }
+}
+
+function prevQuestion() {
+  if (current > 0) {
+    current--;
+    renderQuestion();
+  }
+}
+
+function restart() {
+  current = 0;
+  document.getElementById("thankyou").classList.add("hidden");
+  document.getElementById("welcome").classList.remove("hidden");
+  progressBar.style.width = "0%";
+}
+
+function launchConfetti() {
+  const canvas = document.getElementById("confetti");
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const confetti = Array.from({length:150},()=>({
+    x:Math.random()*canvas.width,
+    y:canvas.height+Math.random()*100,
+    r:Math.random()*6+4,
+    d:Math.random()*0.5+0.5,
+    color:`hsl(${Math.random()*360},70%,60%)`,
+    tilt:Math.random()*10-10
+  }));
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    confetti.forEach(c=>{
+      ctx.beginPath();
+      ctx.arc(c.x,c.y,c.r,0,2*Math.PI);
+      ctx.fillStyle=c.color;
+      ctx.fill();
+    });
+    update();
+  }
+  function update(){
+    confetti.forEach(c=>{
+      c.y-=c.d*10;
+      if(c.y<0){c.y=canvas.height+Math.random()*100;c.x=Math.random()*canvas.width;}
+    });
+  }
+  setInterval(draw,20);
+}
+</script>
+</body>
+</html>
